@@ -63,7 +63,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(232,184,75,.5)}
 </div>
 
 <script>
-const GAS_URL="https://script.google.com/macros/s/AKfycbwxdiemCqbYegJk1H91ST1TldG6Gx7fMVn-Qwz1VMdW4aigVtc0XfHutgx010pp7k0JYg/exec";
+const GAS_URL="https://script.google.com/macros/s/AKfycbzW1QUkiwa4pqV3p-5r7H2lpntK3mKc3AqxtqlcnfHuB0sNxHHR4pTaxYkJCOiRP2k3oQ/exec";
 const $=s=>document.getElementById(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>{n=Math.round((Number(n)||0)*100)/100;return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')};
@@ -85,10 +85,10 @@ function setMode(m){
   $('adm').classList.toggle('hide',m!=='a');$('usr').classList.toggle('hide',m!=='u');
   if(m==='u'&&!$('ifr').src)$('ifr').src='index.html';
 }
-const TABS=[['home','🏠','Bosh sahifa'],['set','⚙️','Sozlamalar'],['usr','👥','Foydalanuvchilar'],['pay','💳','To‘lovlar'],['wd','💸','Yechib olish'],['tst','📝','Testlar'],['wr','✍️','Yozma javoblar'],['vid','🎬','Video darslar']];
+const TABS=[['home','🏠','Bosh sahifa'],['set','⚙️','Sozlamalar'],['usr','👥','Foydalanuvchilar'],['pay','💳','To‘lovlar'],['wd','💸','Yechib olish'],['tst','📝','Testlar'],['wr','✍️','Yozma javoblar'],['msg','📢','Xabar yuborish'],['vid','🎬','Video darslar']];
 function init(){drawNav();go('home');A('adminStats').then(r=>{if(r.ok){BADGE={pay:r.payPending,wd:r.wdPending,wr:r.written};drawNav()}})}
 function drawNav(){$('nav').innerHTML=TABS.map(t=>'<button class="'+(TAB===t[0]?'on':'')+'" onclick="go(\''+t[0]+'\')"><i>'+t[1]+'</i>'+t[2]+(BADGE[t[0]]?'<span class="bd">'+BADGE[t[0]]+'</span>':'')+'</button>').join('')}
-function go(t){TAB=t;drawNav();$('main').innerHTML='<p style="color:var(--m)">Yuklanmoqda…</p>';({home:vHome,set:vSet,usr:vUsr,pay:vPay,wd:vWd,tst:vTst,wr:vWr,vid:vVid})[t]();scrollTo(0,0)}
+function go(t){TAB=t;drawNav();$('main').innerHTML='<p style="color:var(--m)">Yuklanmoqda…</p>';({home:vHome,set:vSet,usr:vUsr,pay:vPay,wd:vWd,tst:vTst,wr:vWr,msg:vMsg,vid:vVid})[t]();scrollTo(0,0)}
 const err=r=>{$('main').innerHTML='<div class="card">❌ '+esc((r&&r.error)||'Xatolik')+'</div>'};
 async function act(fn,okMsg,reload){const r=await fn();if(!r||!r.ok){toast('❌ '+((r&&r.error)||'Xatolik'));return false}toast(okMsg||'✅ Bajarildi');if(reload)go(TAB);return true}
 
@@ -188,6 +188,41 @@ async function vWr(){
   $('main').innerHTML='<h1>Yozma javoblar</h1>'+(r.list.map(w=>'<div class="card"><small style="color:var(--m)">ID '+esc(w.id)+' · '+esc(w.testTuri)+' · '+esc(w.testNomi)+'</small><div style="margin:6px 0;font-weight:700">'+esc(w.savol)+'</div><div style="padding:10px;border-left:3px solid var(--g);background:rgba(232,184,75,.07);border-radius:8px">'+esc(w.javob)+'</div><div class="row" style="margin-top:10px"><input id="wb'+w.row+'" type="number" placeholder="Qo‘shimcha ball" style="max-width:160px"><button class="btn s" onclick="wrDo('+w.row+')">Baholash</button></div></div>').join('')||'<p style="color:var(--m)">Tekshiriladigan javob yo‘q ✅</p>');
 }
 async function wrDo(row){const b=Number($('wb'+row).value);if(!isFinite(b)){toast('Ball kiriting');return}if(await act(()=>A('adminGradeWritten',{row,qoshimchaBall:b}),'✅ Baholandi'))vWr()}
+
+
+/* ---------- XABAR YUBORISH ---------- */
+let MSEL={},MUL=[];
+async function vMsg(){
+  const [u,hs]=await Promise.all([A('adminGetUsers'),A('adminBroadcastHistory')]);if(!u.ok)return err(u);MUL=u.list;MSEL={};
+  $('main').innerHTML='<h1>📢 Xabar yuborish</h1><div class="card"><h2>Yangi xabar</h2>'+
+  '<label class="l">Sarlavha (80 belgigacha)</label><input id="m_t" maxlength="80" placeholder="Masalan: 🎉 Yangi testlar qo‘shildi" oninput="mPrev()">'+
+  '<label class="l" style="margin-top:10px">Matn (500 belgigacha)</label><textarea id="m_b" maxlength="500" placeholder="Xabar matni…" oninput="mPrev()"></textarea><div class="hint" id="m_c">0 / 500</div>'+
+  '<label class="l" style="margin-top:12px">Kimga yuboriladi</label><div class="row"><label><input type="radio" name="m_a" value="all" checked onchange="mAud()" style="width:auto"> Hammaga ('+fmt(MUL.length)+' ta)</label><label><input type="radio" name="m_a" value="ids" onchange="mAud()" style="width:auto"> Tanlanganlarga</label></div>'+
+  '<div id="m_pick" class="hide" style="margin-top:10px"><input id="m_q" placeholder="🔍 ID yoki ism bo‘yicha qidirish" oninput="mList()"><div id="m_l" style="margin-top:8px;max-height:220px;overflow:auto"></div><div id="m_s" class="row" style="gap:6px;margin-top:8px"></div></div>'+
+  '<h2 style="margin-top:16px">👁 Ko‘rinishi</h2><div class="it" style="display:block"><b id="p_t" style="color:var(--g2)">Sarlavha</b><small id="p_b" style="font-size:13px;color:#cfd3dc;white-space:pre-wrap">Matn</small></div>'+
+  '<div class="row" style="margin-top:12px"><button class="btn" id="m_go" onclick="mSend()">📤 Yuborish</button><span class="hint">Saytdagi 🔔 xabarlariga tushadi; bildirishnomani yoqqanlarga telefonga ham boradi.</span></div></div>'+
+  '<div class="card"><h2>🕘 Oxirgi yuborilganlar</h2>'+((hs.ok&&hs.list.length)?hs.list.map(x=>'<div class="it"><div><b>'+esc(x.title)+'</b><small style="white-space:pre-wrap">'+esc(x.body)+'</small><small>'+esc(x.t)+' · '+esc(x.aud)+' · '+x.n+' ta · push: '+x.push+'</small></div></div>').join(''):'<p class="hint">Hali xabar yuborilmagan.</p>')+'</div>';
+  mPrev();
+}
+function mPrev(){$('p_t').textContent=$('m_t').value||'Sarlavha';$('p_b').textContent=$('m_b').value||'Matn';$('m_c').textContent=$('m_b').value.length+' / 500'}
+function mAud(){const ids=document.querySelector('input[name=m_a]:checked').value==='ids';$('m_pick').classList.toggle('hide',!ids);if(ids)mList()}
+function mList(){
+  const q=($('m_q').value||'').toLowerCase(),L=MUL.filter(u=>!q||(u.id+' '+u.ism+' '+u.familiya).toLowerCase().includes(q)).slice(0,30);
+  $('m_l').innerHTML=L.map(u=>'<div class="it" style="padding:8px 10px;margin-bottom:4px"><div><b>'+esc(u.ism)+' '+esc(u.familiya)+'</b> <small style="display:inline">ID '+esc(u.id)+'</small></div><button class="btn s '+(MSEL[u.id]?'r':'o')+'" onclick="mTog(\''+esc(u.id)+'\')">'+(MSEL[u.id]?'Olib tashlash':'+ Tanlash')+'</button></div>').join('')||'<p class="hint">Topilmadi</p>';
+  const k=Object.keys(MSEL);$('m_s').innerHTML=k.length?'<span class="hint">Tanlangan: '+k.length+'</span>'+k.slice(0,40).map(i=>'<span class="tag">'+esc(i)+'</span>').join(''):'<span class="hint">Hech kim tanlanmagan</span>';
+}
+function mTog(id){if(MSEL[id])delete MSEL[id];else MSEL[id]=1;mList()}
+async function mSend(){
+  const t=$('m_t').value.trim(),b=$('m_b').value.trim();if(!t||!b){toast('Sarlavha va matn kerak');return}
+  const ids=document.querySelector('input[name=m_a]:checked').value==='ids',k=Object.keys(MSEL);
+  if(ids&&!k.length){toast('Foydalanuvchi tanlang');return}
+  const n=ids?k.length:MUL.length;if(!confirm(n+' ta foydalanuvchiga yuborilsinmi?\n\n'+t+'\n'+b))return;
+  const btn=$('m_go');btn.disabled=true;btn.textContent='Yuborilmoqda…';
+  const r=await A('adminBroadcast',{title:t,body:b,audience:ids?'ids':'all',ids:k.join(',')});
+  btn.disabled=false;btn.textContent='📤 Yuborish';
+  if(!r||!r.ok){toast('❌ '+((r&&r.error)||'Xatolik'));return}
+  toast('✅ '+r.sent+' ta xabar yuborildi'+(r.pushed?' · push: '+r.pushed:(r.pushError?' · push xato':'')));vMsg();
+}
 
 /* ---------- VIDEO ---------- */
 async function vVid(){
