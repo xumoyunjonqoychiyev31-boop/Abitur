@@ -63,7 +63,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(232,184,75,.5)}
 </div>
 
 <script>
-const GAS_URL="https://script.google.com/macros/s/AKfycbzuRAlfR6btUbvG8wgIMjK3h0S7MQ8vSdsMXPC_VWPWcOf1ZbmLVNOZ_rGFVPBi6ixzrg/exec";
+const GAS_URL="https://script.google.com/macros/s/AKfycbzuXoYdlGe8YDAINZviEq-WTvX2agIuw-mKuPQbWt8ISgguJpw2y2QAH7_LBfQvvoQrjA/exec";
 const $=s=>document.getElementById(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>{n=Math.round((Number(n)||0)*100)/100;return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')};
@@ -108,6 +108,7 @@ const GROUPS=[
  ['🧪 Test narxlari va limit',[['daily_free_tests','Kunlik bepul test/o‘yin soni','ta'],['price_sinov','Sinov test narxi (tarifsiz rejim)','so‘m'],['price_blok','Blok test narxi','so‘m'],['price_sertifikat','Sertifikat test narxi','so‘m'],['pdf_price','PDF narxi','so‘m']]],
  ['🎁 Bonuslar va yechib olish',[['signup_bonus','Ro‘yxatdan o‘tish bonusi','so‘m'],['referral_bonus','Taklif bonusi','so‘m'],['bonus90_sum','90% dan yuqori natija bonusi (kuniga 1)','so‘m'],['withdraw_min','Yechib olishning eng kam summasi','so‘m'],['withdraw_refs','Yechib olish uchun taklif soni','ta']]],
  ['🏆 Oylik reyting sovg‘alari',[['prize1_sum','1-o‘rin sovg‘asi','so‘m'],['prize1_days','1-o‘rin tarif kuni','kun'],['prize2_sum','2-o‘rin sovg‘asi','so‘m'],['prize2_days','2-o‘rin tarif kuni','kun'],['prize3_sum','3-o‘rin sovg‘asi','so‘m'],['prize3_days','3-o‘rin tarif kuni','kun'],['prize_min_score','Sovg‘a uchun minimal ball','ball']]],
+ ['🤖 AI maslahatchi (Gemini)',[['ai_on','AI yoqilgan: 1 = ha, 0 = o‘chiq',''],['ai_daily_max','Bitta foydalanuvchi uchun kunlik savollar','ta'],['ai_global_max','Hamma uchun kunlik jami savollar','ta'],['gemini_model','Gemini modeli (bo‘sh = gemini-2.5-flash)','']]],
  ['💰 To‘lov ma‘lumotlari',[['card_number','Karta raqami',''],['card_owner','Karta egasi',''],['click_on','Click orqali to‘lov (on/off)','']]],
  ['📞 Aloqa va havolalar',[['dtm_sana','DTM sanasi (YYYY-MM-DD) — bosh sahifada «DTM gacha N kun»','sana'],['news_url','Guruh havolasi (Telegram)',''],['pdf_phone','Telefon',''],['pdf_telegram','Telegram (@...)',''],['fanlar','Fanlar ro‘yxati (vergul bilan)','']]]
 ];
