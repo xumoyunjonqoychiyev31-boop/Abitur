@@ -451,6 +451,20 @@ body::before{display:none!important}.wel,.wel h2,.wel p{color:#fff!important}.we
 .cl-bar{height:8px;border-radius:8px;background:rgba(255,255,255,.3);margin-top:10px;overflow:hidden}.cl-bar i{display:block;height:100%;background:#fff;border-radius:8px}
 .cl-u{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--card,#f1f5f9);margin-bottom:6px;font-size:13px}.cl-u b{display:block;font-size:14px}
 .cl-t{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap}.cl-t.g{background:#dcfce7;color:#16a34a}.cl-t.c{background:#dbeafe;color:#1d4ed8}.cl-t.n{background:#fef3c7;color:#d97706}
+.ai-box{display:flex;flex-direction:column;gap:10px;min-height:46vh;padding-bottom:8px}
+.ai-m{max-width:88%;padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.5;word-wrap:break-word}
+.ai-m.a{align-self:flex-start;background:var(--card,#f1f5f9);color:var(--text);border-bottom-left-radius:4px}
+.ai-m.u{align-self:flex-end;background:#2563eb;color:#fff;border-bottom-right-radius:4px}
+.ai-m.e{align-self:flex-start;background:#fee2e2;color:#b91c1c;border-bottom-left-radius:4px}
+html.dark .ai-m.e{background:rgba(220,38,38,.2);color:#fca5a5}
+.ai-dots span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:var(--muted);animation:aid 1s infinite}.ai-dots span:nth-child(2){animation-delay:.15s}.ai-dots span:nth-child(3){animation-delay:.3s}
+@keyframes aid{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+.ai-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}.ai-chips button{border:1px solid rgba(37,99,235,.35);background:transparent;color:#2563eb;border-radius:20px;padding:8px 12px;font-size:13px;cursor:pointer}
+html.dark .ai-chips button{color:#60a5fa}
+.ai-in{position:sticky;bottom:72px;display:flex;gap:8px;align-items:flex-end;padding:8px 0;background:var(--bg,#f8fafc)}
+html.dark .ai-in{background:#0f172a}
+.ai-in textarea{flex:1;min-width:0;resize:none;max-height:110px;padding:11px 13px;border-radius:14px;font-size:15px;font-family:inherit}.ai-in .btn{width:48px;margin:0;padding:0;height:46px;font-size:18px;flex:none}
+.ai-note{font-size:11px;color:var(--muted);text-align:center;margin:2px 0 0}
 </style>
 </head>
 <body>
@@ -598,6 +612,7 @@ body::before{display:none!important}.wel,.wel h2,.wel p{color:#fff!important}.we
 
     <div class="sec-t" data-sec="home">Rivojlanish</div>
     <div class="tiles" data-sec="home">
+      <button class="tile" onclick="fAi()"><i>🤖</i><span class="t">AI maslahatchi</span><span class="s">Shaxsiy maslahat</span></button>
       <button class="tile" onclick="fRec()"><i>🧠</i><span class="t">Aqlli tavsiya</span><span class="s">Zaif mavzular</span></button>
       <button class="tile" onclick="fKnow()"><i>🗺</i><span class="t">Bilim xaritasi</span><span class="s">Mavzu foizi</span></button>
       <button class="tile" onclick="fExam()"><i>📝</i><span class="t">Imtihon rejimi</span><span class="s">DTM varaqasi</span></button>
@@ -948,7 +963,7 @@ body::before{display:none!important}.wel,.wel h2,.wel p{color:#fff!important}.we
 /* ===== SOZLAMALAR ===== */
 const GOOGLE_CLIENT_ID="";/* pulli rejimda Google kerak bo‘lsa: 323960187871-77jganuhhpo1hba8t7ooh252kqeh9sc2.apps.googleusercontent.com */
 const FREE=true;
-const GAS_URL="https://script.google.com/macros/s/AKfycbzuRAlfR6btUbvG8wgIMjK3h0S7MQ8vSdsMXPC_VWPWcOf1ZbmLVNOZ_rGFVPBi6ixzrg/exec";
+const GAS_URL="https://script.google.com/macros/s/AKfycbzuXoYdlGe8YDAINZviEq-WTvX2agIuw-mKuPQbWt8ISgguJpw2y2QAH7_LBfQvvoQrjA/exec";
 
 /* ===== YORDAMCHI ===== */
 const $=id=>document.getElementById(id);
@@ -2043,6 +2058,41 @@ function calcRun(){
   }else if(any)h+='<div class="spin"></div>';
   else h+='<p class="quality-desc">Natijangizni kiriting — mos yo‘nalishlar ko‘rsatiladi.</p>';
   o.innerHTML=h;
+}
+
+/* --- AI maslahatchi (Gemini, server orqali) --- */
+let aiH=[],aiBusy=false;
+const AI_CH=['Menga haftalik o‘qish rejasi tuzib ber','Zaif mavzularimni qanday tuzataman?','Imtihon oldidan oxirgi haftada nima qilay?','Test yechishda vaqtni qanday taqsimlayman?','Motivatsiyam tushib ketdi, nima qilay?'];
+function aiSave(){try{localStorage.setItem('abitur_ai_'+currentUser.id,JSON.stringify(aiH.slice(-20)))}catch(e){}}
+function fAi(){
+  if(featNeedLogin())return;openFeat('AI maslahatchi');
+  try{aiH=JSON.parse(localStorage.getItem('abitur_ai_'+currentUser.id)||'[]')}catch(e){aiH=[]}
+  if(!Array.isArray(aiH))aiH=[];
+  fb('<div id="aiBox" class="ai-box"></div><div class="ai-chips" id="aiChips"></div><div class="ai-in"><textarea id="aiQ" rows="1" maxlength="400" placeholder="Savolingizni yozing…" onkeydown="aiKey(event)" oninput="this.style.height=\'auto\';this.style.height=Math.min(110,this.scrollHeight)+\'px\'"></textarea><button class="btn" id="aiSend" onclick="aiAsk()" aria-label="Yuborish">➤</button></div><p class="ai-note">AI xato qilishi mumkin. Rasmiy ma’lumot: dtm.uz'+(aiH.length?' · <a href="#" onclick="aiClear();return false" style="color:inherit;text-decoration:underline">Suhbatni tozalash</a>':'')+'</p>');
+  aiRender();
+}
+function aiTxt(t){return esc(t).replace(/\n/g,'<br>')}
+function aiRender(typing){
+  const b=$('aiBox');if(!b)return;
+  let h='<div class="ai-m a">Salom'+(currentUser&&currentUser.ism?', '+esc(currentUser.ism):'')+'! 👋 Men ABITUR AI maslahatchisiman. Natijalaringiz, zaif mavzularingiz va maqsadingizga qarab o‘qish bo‘yicha maslahat beraman. Nima haqida gaplashamiz?</div>';
+  h+=aiH.map(m=>'<div class="ai-m '+(m.r==='u'?'u':m.r==='e'?'e':'a')+'">'+aiTxt(m.t)+'</div>').join('');
+  if(typing)h+='<div class="ai-m a ai-dots"><span></span><span></span><span></span></div>';
+  b.innerHTML=h;
+  const c=$('aiChips');if(c)c.innerHTML=aiH.length?'':AI_CH.map((t,i)=>'<button onclick="aiAsk(AI_CH['+i+'])">'+esc(t)+'</button>').join('');
+  window.scrollTo(0,document.body.scrollHeight);
+}
+function aiKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiAsk()}}
+function aiClear(){aiH=[];aiSave();fAi()}
+async function aiAsk(txt){
+  if(aiBusy)return;const q=$('aiQ');const t=(txt||(q?q.value:'')||'').replace(/\s+/g,' ').trim().slice(0,400);if(!t)return;
+  const hist=aiH.filter(m=>m.r==='u'||m.r==='a').slice(-6).map(m=>({r:m.r,t:m.t.slice(0,500)}));
+  aiH=aiH.filter(m=>m.r!=='e');aiH.push({r:'u',t:t});if(q){q.value='';q.style.height='auto'}
+  aiBusy=true;const sb=$('aiSend');if(sb)sb.disabled=true;aiRender(true);
+  let r=null;try{r=await uApi('aiAdvice',{msg:t,hist:JSON.stringify(hist)})}catch(e){}
+  aiBusy=false;if($('aiSend'))$('aiSend').disabled=false;
+  if(r&&r.ok){aiH.push({r:'a',t:r.text});aiSave();if(r.left!==undefined&&r.left<=3)toast('Bugun yana '+r.left+' ta savol qoldi')}
+  else{aiH.push({r:'e',t:(r&&r.error)||'Aloqa xatosi. Qayta urinib ko‘ring.'})}
+  aiRender();
 }
 /* --- Eslatmalar --- */
 let remP=null;
