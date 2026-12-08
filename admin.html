@@ -119,10 +119,12 @@ async function vSet(){
     h+='<div class="card"><h2>'+g[0]+'</h2><div class="f">'+g[1].map(f=>{known[f[0]]=1;return '<div><label class="l">'+f[1]+(f[2]?' · '+f[2]:'')+'</label><input data-g="'+gi+'" data-k="'+f[0]+'" data-o="'+esc(S[f[0]]==null?'':S[f[0]])+'" value="'+esc(S[f[0]]==null?'':S[f[0]])+'"><div class="hint">'+f[0]+'</div></div>'}).join('')+'</div><div style="margin-top:12px"><button class="btn" onclick="saveG('+gi+',this)">Saqlash</button></div></div>';
   });
   const rest=Object.keys(S).filter(k=>!known[k]);
+  h+='<div class="card"><h2>🤖 AI sozlamasi (Gemini)</h2><p class="hint" style="margin-bottom:10px">Gemini API kalitini shu yerga kiriting (aistudio.google.com → Get API key). Kalit serverda yashirin saqlanadi va hech qayerda ko‘rsatilmaydi.</p><div id="aiSt" class="hint" style="margin-bottom:8px">Yuklanmoqda…</div><label class="l">API kalit</label><input id="aiKey" type="password" autocomplete="off" placeholder="AIza…"><label class="l" style="margin-top:8px">Model (ixtiyoriy)</label><input id="aiMod" placeholder="gemini-2.5-flash"><div class="row" style="margin-top:10px"><button class="btn" id="aiSaveB" onclick="aiSave()">Saqlash va tekshirish</button><button class="btn o" id="aiChkB" onclick="aiChk()">Tekshirish</button><button class="btn s" onclick="aiDel()">Kalitni o‘chirish</button></div><div id="aiChkR" style="margin-top:10px;font-size:14px;white-space:pre-wrap;word-break:break-word"></div></div>';
+  h+='<div class="card"><h2>📄 PDF testlar</h2><p class="hint" style="margin-bottom:10px">Barcha sinov/blok/sertifikat testlari PDF ini oldindan tayyorlaydi (savol o‘zgarsa qayta tayyorlanadi). Birinchi marta bir necha daqiqa olishi mumkin — to‘xtasa qayta bosing.</p><button class="btn" id="pdfBB" onclick="pdfBuildAll()">📄 PDFlarni oldindan tayyorlash</button><div id="pdfBR" style="margin-top:10px;font-size:14px"></div></div>';
   h+='<div class="card"><h2>🧩 Boshqa sozlamalar</h2>'+(rest.length?'<div class="f">'+rest.map(k=>'<div><label class="l">'+esc(k)+'</label><input data-g="x" data-k="'+esc(k)+'" data-o="'+esc(S[k])+'" value="'+esc(S[k])+'"></div>').join('')+'</div>':'<p class="hint">Qo‘shimcha kalit yo‘q.</p>')+
    '<div class="row" style="margin-top:12px"><input id="nk" placeholder="Yangi kalit" style="max-width:200px"><input id="nv" placeholder="Qiymat" style="max-width:240px"><button class="btn o" onclick="addKey()">+ Qo‘shish</button><button class="btn" onclick="saveG(\'x\',this)">Saqlash</button></div></div>'+
    '<div class="card"><h2>🔐 Admin parol</h2><div class="row"><input id="npw" type="password" placeholder="Yangi parol (kamida 6 belgi)" style="max-width:280px"><button class="btn" onclick="chPw()">O‘zgartirish</button></div></div>';
-  $('main').innerHTML=h;
+  $('main').innerHTML=h;aiLoad();
 }
 async function saveG(g,btn){
   const ins=[...document.querySelectorAll('input[data-g="'+g+'"]')].filter(i=>i.value!==i.dataset.o);
@@ -191,6 +193,17 @@ async function vWr(){
 async function wrDo(row){const b=Number($('wb'+row).value);if(!isFinite(b)){toast('Ball kiriting');return}if(await act(()=>A('adminGradeWritten',{row,qoshimchaBall:b}),'✅ Baholandi'))vWr()}
 
 
+async function aiLoad(){const r=await A('adminAiGet');const s=$('aiSt');if(!s)return;if(!r||!r.ok){s.textContent='Holat olinmadi';return}
+  s.innerHTML=r.has?'<b style="color:#4ade80">✅ Kalit kiritilgan</b> ('+esc(r.mask)+')':'<b style="color:#f87171">❌ Kalit kiritilmagan</b>';$('aiMod').value=r.model||''}
+function aiShow(r){$('aiChkR').innerHTML=r&&r.ok?'<b style="color:#4ade80">✅ Ishlayapti.</b> Gemini javobi: '+esc(r.text||''):'<b style="color:#f87171">❌ Xato:</b> '+esc((r&&r.error)||'noma‘lum')}
+async function aiSave(){const b=$('aiSaveB');b.disabled=true;$('aiChkR').textContent='Saqlanmoqda va tekshirilmoqda…';const r=await A('adminAiSet',{key:$('aiKey').value.trim(),model:$('aiMod').value.trim()});b.disabled=false;$('aiKey').value='';aiShow(r);aiLoad()}
+async function aiDel(){if(!confirm('AI kaliti o‘chirilsinmi?'))return;await A('adminAiSet',{del:'1'});$('aiChkR').textContent='Kalit o‘chirildi';aiLoad()}
+async function aiChk(){const b=$('aiChkB');b.disabled=true;$('aiChkR').textContent='Tekshirilmoqda…';const r=await A('adminAiTest');b.disabled=false;aiShow(r)}
+async function pdfBuildAll(){const b=$('pdfBB'),o=$('pdfBR');b.disabled=true;let tot=0,guard=0,last=null;
+  while(guard++<60){o.textContent='Tayyorlanmoqda… '+(last?last.ready+' / '+last.total:'');const r=await A('adminPdfBuild');if(!r||!r.ok){o.innerHTML='<b style="color:#f87171">❌ '+esc((r&&r.error)||'Xato')+'</b>';break}
+    last=r;tot+=r.built;if(r.left===0){o.innerHTML='<b style="color:#4ade80">✅ Hammasi tayyor:</b> '+r.ready+' / '+r.total+' (yangi: '+tot+')';break}
+    if(r.built===0){o.innerHTML='<b style="color:#f87171">⚠️ '+r.left+' ta tayyorlanmadi</b> (Drive ruxsati/Logs ni tekshiring). Tayyor: '+r.ready+' / '+r.total;break}}
+  b.disabled=false}
 /* ---------- XABAR YUBORISH ---------- */
 let MSEL={},MUL=[];
 async function vMsg(){
